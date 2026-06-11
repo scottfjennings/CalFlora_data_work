@@ -1,0 +1,74 @@
+---
+title: "README"
+output: word_document
+date: "`r Sys.Date()`"
+---
+
+# Project Title
+
+
+## Overview
+
+Short description of the project goals and major analyses.
+
+## Directory Structure
+
+code/
+  1_.R
+data/
+  raw_data/
+  processed_data/
+documents/    
+outputs/
+  figures/
+  maps/
+  model_objects/
+  tables/
+a_project_folder_template.Rproj
+README.Rmd" 
+
+
+## Data
+
+Describe:
+- raw data sources
+- processed data
+- sensitive/private data notes
+- large files not tracked in git
+
+## Workflow
+
+Scripts should generally be run in this order:
+
+1. `1_.R`
+2. `2_.R`
+3. `3_.R`
+4. `4_.R`
+5. `5_.R`
+
+## Requirements
+
+List:
+- R version
+- major packages
+- external software if needed
+
+## Reproducibility
+
+Explain how to reproduce results.
+
+## Outputs
+
+Describe where:
+- figures
+- tables
+- model objects
+- manuscripts
+
+are saved.
+
+## Notes
+
+Important caveats, assumptions, or TODOs.
+
+## Contact:sjennings@allhandsecology.org
