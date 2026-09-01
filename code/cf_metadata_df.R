@@ -19,10 +19,10 @@
 cf_metadata_df <- function(what_to_get, your_calflora_api) {
   # get all saved column sets for our group
   
-  dat <- request(paste("https://api.calflora.org/", what_to_get, sep = "")) |>
-    req_headers(`X-Api-Key` = calflora_api) |>
-    req_perform() |>
-    resp_body_json(simplifyVector = TRUE)
+  dat <- httr2::request(paste("https://api.calflora.org/", what_to_get, sep = "")) |>
+    httr2::req_headers(`X-Api-Key` = calflora_api) |>
+    httr2::req_perform() |>
+    httr2::resp_body_json(simplifyVector = TRUE)
   
   # response <- GET(paste("https://api.calflora.org/", what_to_get, sep = ""), add_headers(`X-Api-Key` = your_calflora_api))
   
