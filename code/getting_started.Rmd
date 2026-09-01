@@ -5,7 +5,9 @@ date: "`r Sys.Date()`"
 ---
 
 
-calfloraR is a lightweight package for accessing CalFlora data via an API.
+calfloraR is a lightweight package for accessing CalFlora data via an API. No data visualization, summary, mapping, or other capacity is built in to this package.
+
+As of Aug 2026 the CalFlora API is read only, but it seems there are plans to include write capacity.
 
 
 library(tidyverse)
@@ -24,7 +26,7 @@ source("C:/Users/ScottJennings/OneDrive - Audubon Canyon Ranch/Projects/general_
 
 # mgp_bbox = "-122.69,37.94,-122.67,37.92"  # xmin,ymax,xmax,ymin; upper left, lower right
 
-
+```{r}
 #-----------------------------
 # pretty sure this chunk is deprecated
 #data_dir <- here("data")
@@ -38,80 +40,113 @@ source("C:/Users/ScottJennings/OneDrive - Audubon Canyon Ranch/Projects/general_
 #  mode = "wb"
 #)
 #-----------------------------
+```
 
 
-
-# the first thing you might want to do is download metadata
+the first thing you might want to do is download metadata
+```{r}
 source(here("code/cf_metadata_df.R"))
+```
 
-# columnsets are predefined sets of column names. each column set has an id that can be used as a parameter in the cf_observations_df() and other queries. Reference this metadata data frame to figure out which columnset id you want to use.
+columnsets are predefined sets of column names. each column set has an id that can be used as a parameter in the cf_observations_df() and other queries. Reference this metadata data frame to figure out which columnset id you want to use.
+```{r}
 calflora_columnsets <- cf_metadata_download("columnsets")
+```
 
-# searchPolygons are predefined spatial polygons that have been uploaded to CalFlora. each searchPolgon has an id that can be used as a parameter in the cf_observations_df() and other queries. Reference this metadata data frame to figure out which searchPolygon id you want to use.
+SearchPolygons are predefined spatial polygons that have been uploaded to CalFlora. each searchPolgon has an id that can be used as a parameter in the cf_observations_df() and other queries. Reference this metadata data frame to figure out which searchPolygon id you want to use.
+```{r}
 calflora_searchPolygons <- cf_metadata_download("searchPolygons")
+```
 
-# plantlists are predefined lists of plant species that have been created in CalFlora. each plantlist has an id that can be used as a parameter in the cf_observations_df() and other queries.  Reference this metadata data frame to figure out which plantlist id you want to use.
+plantlists are predefined lists of plant species that have been created in CalFlora. each plantlist has an id that can be used as a parameter in the cf_observations_df() and other queries.  Reference this metadata data frame to figure out which plantlist id you want to use.
+```{r}
 calflora_plantlists <- cf_metadata_download("plantlists")
+```
 
-# projects are used to group sets of CalFlora observations together. each project has an id that can be used as a parameter in the cf_observations_df() and other queries. Reference this metadata data frame to figure out which project id you want to use.
+Projects are used to group sets of CalFlora observations together. each project has an id that can be used as a parameter in the cf_observations_df() and other queries. Reference this metadata data frame to figure out which project id you want to use.
+```{r}
 calflora_projects <- cf_metadata_download("projects")
+```
 
 
-#### defining query parameters
-# 
+### Defining query parameters and accessing data
 
-# csetId = ID for specific set of columns. need to be in group observations to get column set ID. 291 is the ID Henry was using in his API call. default if this is left blank is their "Basic" column set
-# I think these are the column sets Henry saved for the group:
-# 316 = all columns
-# b = Basic data
-# 245 = MGP-management
-# 291 = population
-# 97 = "priority edit"
+The query/download functions have 2 main arguments
+1. a set of parameters that are supplied as a list.
+2. your CalFlora API key (see above)
 
-# shapeId =  ID for any polygons that have been uploaded to CalFlora via calflora.org
-# "rs1515" = the shape ID for the MGP preserve boundary polygon
+You can define the query parameters ahead of time then feed that list to a download function. e.g.:
+```{r}
 
-# projectIds = ID for specific group projects
-# as of May 2026 it seems the saved projects with codes are: 
-# pr551 = Modini - Weed Treatment - seems like no records
-# pr552 = Bouverie - Weed Treatment - seems like no records
-# pr553 = Cypress Grove - Weed Treatment - seems like no records
-# pr1313 = Fire Forward Learning ISED - seems like no records
-# pr1314 = Fire Forward Learning Restoration - seems like no records
-# pr1316 = Fire Forward Learning Seed Collection - seems like no records
-# pr940 = MGP - 2025 Invasive Plants - 837 records May 2026 but API call here only returns 728
-# pr1237 = MGP - 2025 Invasive Plants - no records
-
-
-# plant lists crnx=px3453
-
-
-
-params <- list( #bounds = mgp_bbox,
+my_params <- list(
   shapeId = "rs1515", # this is the shape ID for the MGP polygon, which was uploaded to CalFlora via calflora.org
-  dateAfter = "1960-01-01",
-  dateBefore = as.character(Sys.Date()),
   csetId = "ACR-WT", # column set ID
   projectIds = "pr940"
 )
 
 
+obs_acr_wt <- cf_observations_df(params = my_params, your_calflora_api = calflora_api)
+```
 
 
+Or you can define the parameters list directly in the query/download functiion
+```{r}
 obs_acr_wt <- cf_observations_df(params <- list(
   shapeId = "rs1515", # this is the shape ID for the MGP polygon, which was uploaded to CalFlora via calflora.org
-  dateAfter = "1960-01-01",
-  dateBefore = as.character(Sys.Date()),
   csetId = "ACR-WT", # column set ID
   projectIds = "pr940"
-)) 
+), your_calflora_api = calflora_api) 
+```
 
 
+
+
+The name that you give each element in the list of parameters must match CalFlora's names. As far as I can tell the names CalFlora expects aren't listed in any of the API or general app documentation. The best way I was able to figure out the expected names was to 
+
+
+
+
+
+
+csetId = columnset.  Used to supply the ID for specific set of columns. need to be in group observations to get column set ID. default if this is left blank is the "Basic" column set. E.g.
+```{r}
+my_params = list(csetId = "316" # 316 returns all columns
+                 )
+```
+
+shapeId = searchPolygon.  Used to supply the ID for any polygons that have been uploaded to CalFlora via calflora.org. E.g.:
+```{r}
+params <- list(
+  shapeId = "rs1515", # this is the shape ID for the MGP polygon, which was uploaded to CalFlora via calflora.org
+)
+```
+
+
+projectIds = projects. Used to supply the ID for specific group projects E.g.:
+```{r}
+params <- list(
+  projectIds = "pr940", # this is the "MGP - 2025 Invasive Plants" project, which created in CalFlora via calflora.org
+)
+```
+
+
+If you want to query data from within a date range, use dateAfter and dateBefore, e.g.
+
+```{r}
+my_params = list(dateAfter = "1960-01-01", # start of your date range
+                 dateBefore = as.character(Sys.Date()) # end of your date range
+                 )
+```
+  
+# plant lists crnx=px3453
+
+
+
+```{r}
 mgp_observations2 <- cf_observations_df(params <- list(
   shapeId = "rs1515", # this is the shape ID for the MGP polygon, which was uploaded to CalFlora via calflora.org
   csetId = "316" # column set ID
 )) 
-
 
 dat %>% 
   ggplot() +
@@ -119,14 +154,8 @@ dat %>%
 
 
 
+```
 
-zz <- request("https://api.calflora.org/workSessions") |>
-  req_headers(`X-Api-Key` = calflora_api) |>
-  req_url_query(
-    projectId = "pr940"
-  ) |>
-  req_perform() |>
-  resp_body_json(simplifyVector = TRUE)
 
 
 

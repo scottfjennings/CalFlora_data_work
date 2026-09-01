@@ -4,47 +4,32 @@ output: word_document
 date: "`r Sys.Date()`"
 ---
 
-# Project Title
+# # CalFlora_data_work
+
 
 
 ## Overview
 
-Short description of the project goals and major analyses.
+calfloraR is a lightweight package for accessing CalFlora data via an API. No data visualization, summary, mapping, or other capacity is built in to this package.
+
+As of Aug 2026 the CalFlora API is read only, but it seems there are plans to include write capacity.
 
 ## Directory Structure
 
 code/
-  1_.R
+there are several download functions, each defined in their own file:
+  - cf_metadata_df - download basic metadata for different types of CalFlora data into a dataframe
+  - cf_observations_df - download observations into a dataframe
+  
+  - download_calflora_api.R - this is an example script where the functions listed above are called to query data from various calflora tables
+      -> should adapt this to vignette 
+  
+  
 data/
-  raw_data/
-  processed_data/
-documents/    
-outputs/
-  figures/
-  maps/
-  model_objects/
-  tables/
-a_project_folder_template.Rproj
+  downloaded_data/ this is where any data downloaded via the API will be saved. files should be named to include download date and some indication of the spatial area covered
+CalFlora_data_work.Rproj
 README.Rmd" 
 
-
-## Data
-
-Describe:
-- raw data sources
-- processed data
-- sensitive/private data notes
-- large files not tracked in git
-
-## Workflow
-
-Scripts should generally be run in this order:
-
-1. `1_.R`
-2. `2_.R`
-3. `3_.R`
-4. `4_.R`
-5. `5_.R`
 
 ## Requirements
 
@@ -68,7 +53,11 @@ Describe where:
 are saved.
 
 ## Notes
+There are 2 ways to query data by spatial areas:
+1. using the "bounds" parameter, supplying a comma-separated list of four numbers representing a rectangular bounding box for the search in the form upper-left longitude, latitude, lower-right longitude, latitude. (E.g. -126.0, 42.5, -113.5, 32.0 all of California)
+2. using the ShapeId parameter. This filters by polygons that have already been uploaded to calflora.org Limit results to only records which occur within the saved search polygon given by the parameter. 
+*Either 'ShapeId' or 'bounds' parameter should be used, but not both*
 
-Important caveats, assumptions, or TODOs.
+
 
 ## Contact:sjennings@allhandsecology.org

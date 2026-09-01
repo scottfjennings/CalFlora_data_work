@@ -4,17 +4,20 @@
 
 library(tidyverse)
 library(here)
+library(httr2)
 library(httr)
 library(jsonlite)
 library(sf)
 
+# you need a CalFlora API key to use the download functions in this package. Contact CalFlora admin at spprt@calflora.org 
+# since your API key should be treated like a password, it is easiest to store it in a separate script or text file and read it in with:
 source("C:/Users/ScottJennings/OneDrive - Audubon Canyon Ranch/Projects/general_data_sources/calflora_api_key.R")
 
-mgp_bbox = "-122.69,37.94,-122.67,37.92"  # xmin,ymax,xmax,ymin; upper left, lower right
+# mgp_bbox = "-122.69,37.94,-122.67,37.92"  # xmin,ymax,xmax,ymin; upper left, lower right
 
 
-
-
+#-----------------------------
+# pretty sure this chunk is deprecated
 #data_dir <- here("data")
 #dir.create(data_dir, recursive = TRUE, showWarnings = FALSE)
 
@@ -25,94 +28,28 @@ mgp_bbox = "-122.69,37.94,-122.67,37.92"  # xmin,ymax,xmax,ymin; upper left, low
 #  destfile = calflora_zip,
 #  mode = "wb"
 #)
-
-
-## get all saved polygons for our group
-
-response_polys <- GET(
-  "https://api.calflora.org/searchPolygons",
-  add_headers(`X-Api-Key` = calflora_api)
-)
-
-dat_polys <- fromJSON(
-  content(response_polys, "text", encoding = "UTF-8"),
-  flatten = TRUE
-)
-
-
-## get all saved projects for our group
-
-response_projects <- GET(
-  "https://api.calflora.org/projects",
-  add_headers(`X-Api-Key` = calflora_api)
-)
-
-dat_projects <- fromJSON(
-  content(response_projects, "text", encoding = "UTF-8"),
-  flatten = TRUE
-)
-
-
-# get all saved plant lists for our group
-
-response_plantlists <- GET(
-  "https://api.calflora.org/plantlists",
-  add_headers(`X-Api-Key` = calflora_api)
-)
-
-dat_plantlists <- fromJSON(
-  content(response_plantlists, "text", encoding = "UTF-8"),
-  flatten = TRUE
-)
+#-----------------------------
 
 
 
-# get all saved column sets for our group
+# the first thing you might want to do is download metadata
+source(here("code/cf_metadata_df.R"))
 
-response_columnsets <- GET(
-  "https://api.calflora.org/columnsets",
-  add_headers(`X-Api-Key` = calflora_api)
-)
+# columnsets are predefined sets of column names. each column set has an id that can be used as a parameter in the cf_observations_df() and other queries. Reference this metadata data frame to figure out which columnset id you want to use.
+calflora_columnsets <- cf_metadata_download("columnsets")
 
-dat_columnsets <- fromJSON(
-  content(response_columnsets, "text", encoding = "UTF-8"),
-  flatten = TRUE
-)
+# searchPolygons are predefined spatial polygons that have been uploaded to CalFlora. each searchPolgon has an id that can be used as a parameter in the cf_observations_df() and other queries. Reference this metadata data frame to figure out which searchPolygon id you want to use.
+calflora_searchPolygons <- cf_metadata_download("searchPolygons")
 
+# plantlists are predefined lists of plant species that have been created in CalFlora. each plantlist has an id that can be used as a parameter in the cf_observations_df() and other queries.  Reference this metadata data frame to figure out which plantlist id you want to use.
+calflora_plantlists <- cf_metadata_download("plantlists")
 
-#' get_basic_metadata
-#' 
-#' get basic metadata for different types of CalFlora Data
-#'
-#' @param what_to_get go to https://api.calflora.org/docs#/ and browse which metadata you want. e.g. if you want to get the full list of column sets (csetId in observations params) then you would do what_to_get = "columnsets"  
-#'
-#' @returns a dataframe with the domain info
-#' @details
-#' this mostly is good for getting the domains for different query/search parameters to use when defining params for actual data download (see data download script below)
-#' 
-#'
-#' @examples
-get_basic_metadata <- function(what_to_get, your_calflora_api) {
-  # get all saved column sets for our group
-  
-  response <- GET(
-    paste("https://api.calflora.org/", what_to_get, sep = ""),
-    add_headers(`X-Api-Key` = your_calflora_api)
-  )
-  
-  dat <- fromJSON(
-    content(response, "text", encoding = "UTF-8"),
-    flatten = TRUE
-  )
-  return(dat)
-}
+# projects are used to group sets of CalFlora observations together. each project has an id that can be used as a parameter in the cf_observations_df() and other queries. Reference this metadata data frame to figure out which project id you want to use.
+calflora_projects <- cf_metadata_download("projects")
 
 
-
-calflora_columnsets <- get_basic_metadata("columnsets")
-calflora_searchPolygons <- get_basic_metadata("searchPolygons")
-
-
+#### defining query parameters
+# 
 
 # csetId = ID for specific set of columns. need to be in group observations to get column set ID. 291 is the ID Henry was using in his API call. default if this is left blank is their "Basic" column set
 # I think these are the column sets Henry saved for the group:
@@ -145,23 +82,42 @@ params <- list( #bounds = mgp_bbox,
   shapeId = "rs1515", # this is the shape ID for the MGP polygon, which was uploaded to CalFlora via calflora.org
   dateAfter = "1960-01-01",
   dateBefore = as.character(Sys.Date()),
-  csetId = "316", # column set ID
+  csetId = "ACR-WT", # column set ID
   projectIds = "pr940"
 )
 
-response <- GET(
-  "https://api.calflora.org/observations",
-  query = params,
-  add_headers(`X-Api-Key` = calflora_api)
-)
 
-dat <- content(response, "text", encoding = "UTF-8") %>% 
-  fromJSON(flatten = TRUE)
+
+
+obs_acr_wt <- cf_observations_df(params <- list(
+  shapeId = "rs1515", # this is the shape ID for the MGP polygon, which was uploaded to CalFlora via calflora.org
+  dateAfter = "1960-01-01",
+  dateBefore = as.character(Sys.Date()),
+  csetId = "ACR-WT", # column set ID
+  projectIds = "pr940"
+)) 
+
+
+mgp_observations2 <- cf_observations_df(params <- list(
+  shapeId = "rs1515", # this is the shape ID for the MGP polygon, which was uploaded to CalFlora via calflora.org
+  csetId = "316" # column set ID
+)) 
+
 
 dat %>% 
   ggplot() +
   geom_point(aes(x = Longitude, y = Latitude))
 
+
+
+
+zz <- request("https://api.calflora.org/workSessions") |>
+  req_headers(`X-Api-Key` = calflora_api) |>
+  req_url_query(
+    projectId = "pr940"
+  ) |>
+  req_perform() |>
+  resp_body_json(simplifyVector = TRUE)
 
 
 
