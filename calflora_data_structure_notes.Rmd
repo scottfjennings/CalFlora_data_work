@@ -1,0 +1,55 @@
+---
+title: "CalFlora data structure notes"
+output: pdf_document
+date: "`r Sys.Date()`"
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+options(tinytex.verbose = TRUE)
+```
+
+
+```{r}
+library(httr2)
+library(here)
+
+source(here("code/cf_observations_df.R"))
+
+source("C:/Users/ScottJennings/OneDrive - Audubon Canyon Ranch/Projects/general_data_sources/calflora_api_key.R")
+
+```
+
+The Observation table has 
+
+
+The "all fields" column set (csetId = 316) doesn't actually contain all fields that might be in user defined forms. e.g. There is an All Hands Ecology data collection form defined in CalFlora.org with the name "ACR-WT"  
+
+```{r}
+names_acr_wt <- cf_observations_df(params <- list(
+  csetId = "ACR-WT"
+)) |>  
+  names()
+```
+
+
+
+
+```{r}
+names_316 <- cf_observations_df(params <- list(
+  csetId = "316" # column set ID
+)) %>% 
+  names()
+```
+
+  
+columns that are in both the ACR-WT form and the supposed all columns column set 
+```{r}
+names_acr_wt[names_acr_wt %in% names_316]
+```
+  
+  
+columns that are in the ACR-WT form but **not** in the supposed all columns column set
+```{r}
+names_acr_wt[!names_acr_wt %in% names_316]
+```
