@@ -4,6 +4,8 @@
 
 #' cf_observations_df
 #' 
+#' @description
+#' Download observations from CalFlora via API.
 #' 
 #'
 #' @param params query parameters defined as a list. see examples below
@@ -12,7 +14,7 @@
 #' @returns a data frame
 #' 
 #' @details
-#' API download is limited to 2000 records. If you are trying to download more data you'll need to specify additional query parameters with param to download in
+#' API download is limited to 2000 records. If you are trying to download more data you'll need to specify additional query parameters with param to download in chunks, then combine those chunks after download
 #' 
 #'
 #' @examples
